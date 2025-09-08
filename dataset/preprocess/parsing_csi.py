@@ -61,10 +61,8 @@ def linear_fitting(data):
     for i in range(len(data)):
         for j in range(len(data[i])):
             noise_0 = np.poly1d(np.polyfit(np.arange(1001), data[i, j, :1001], 1))(np.arange(1001))
-            noise_mid = np.poly1d(np.polyfit(np.arange(1001, 1024), data[i, j, 1001:1024], 1))(np.arange(1001, 1024))
-            noise_1 = np.poly1d(np.polyfit(np.arange(1024, 1997), data[i, j, 1024:1997], 1))(np.arange(1024, 1997))
-            noise_tail = np.poly1d(np.polyfit(np.arange(1997, 2025), data[i, j, 1997:], 1))(np.arange(1997, 2025))
-            noise = np.concatenate([noise_0, noise_mid, noise_1, noise_tail], axis=0)
+            noise_tail = np.poly1d(np.polyfit(np.arange(1001, 1974), data[i, j, 1001:], 1))(np.arange(1001, 1974))
+            noise = np.concatenate([noise_0, noise_tail], axis=0)
             data[i, j, :] = data[i, j, :] - noise
     return data
 
@@ -72,6 +70,9 @@ def save_npz(save_path, frame_mag, frame_phase):
     # 確保記憶體連續，避免背景 thread 複製開銷
     frame_mag   = np.ascontiguousarray(frame_mag, dtype=np.float32)
     frame_phase = np.ascontiguousarray(frame_phase, dtype=np.float32)
+
+    if None in frame_phase:
+        raise ValueError(f"Error: None in phase data, skip saving {save_path}")
 
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
     np.savez_compressed(
@@ -129,6 +130,10 @@ def register_csi_image(rx_files, rx_name, image_folders, csi_subcarrier, csi_len
                         frame_mag = np.concatenate([frame_mag, np.expand_dims(mags, axis=0)], axis=0)
                         frame_phase = np.concatenate([frame_phase, np.expand_dims(phases, axis=0)], axis=0)
                 
+                # remove pilot and guard
+                first_frame_phase = frame_phase[:, :, :1001]
+                second_frame_phase = frame_phase[:, :, 1024:1997]
+                frame_phase = np.concatenate((first_frame_phase, second_frame_phase), axis=2)
                 # phase, linear fitting to remove noise
                 frame_phase = linear_fitting(frame_phase)
                 # convert to float32

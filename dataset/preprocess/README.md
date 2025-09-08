@@ -45,5 +45,5 @@ $ python3 check_csi.py --dataset_root ~/bindingvolume/CSI_UNCC/raw/ --glob_path 
 ```
 ### Parsing CSI
 ```shell=
-$ python3 parsing_csi.py --dataset_root CSI_dataset_multi_envs/raw --csi_subcarrier 2025 --csi_length 25 --num_workers 8
+$ python3 parsing_csi.py --dataset_root ~/bindingvolume/CSI_dataset_multi_envs/raw --glob_path empty/M1/[ABCDE] --csi_subcarrier 2025 --csi_length 25 --num_workers 8
 ```
